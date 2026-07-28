@@ -32,6 +32,45 @@ export function passwordProblem(value = '') {
   return null
 }
 
+/**
+ * Has this password already leaked in a data breach?
+ *
+ * Uses Have I Been Pwned — the same service Supabase's paid "leaked password
+ * protection" uses — but called straight from here, so it costs nothing.
+ *
+ * The password NEVER leaves this device. We scramble it (SHA-1), send only
+ * the first FIVE characters of that scramble, and get back every leaked
+ * hash starting with those five. The matching happens here, on the phone.
+ * That trick is called k-anonymity: the service cannot tell which password
+ * we asked about, or even whether we found a match.
+ *
+ * Returns the number of times it has been seen in breaches (0 = never).
+ * If the service cannot be reached we return 0 — a network problem must
+ * never stop somebody signing up.
+ */
+export async function timesLeaked(password) {
+  try {
+    const bytes = new TextEncoder().encode(password)
+    const digest = await crypto.subtle.digest('SHA-1', bytes)
+    const hash = [...new Uint8Array(digest)]
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+
+    const res = await fetch(`https://api.pwnedpasswords.com/range/${hash.slice(0, 5)}`)
+    if (!res.ok) return 0
+
+    const suffix = hash.slice(5)
+    for (const line of (await res.text()).split('\n')) {
+      const [candidate, count] = line.trim().split(':')
+      if (candidate === suffix) return Number(count) || 0
+    }
+    return 0
+  } catch {
+    return 0
+  }
+}
+
 /** Money the customer types: a positive, sensible number of rupees. */
 export function isSaneAmount(value, { min = 1, max = 100000 } = {}) {
   const n = Number(value)

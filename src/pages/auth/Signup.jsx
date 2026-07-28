@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { clean, friendlyError, isIndianPhone, isSaneName, passwordProblem } from '../../lib/validate'
+import {
+  clean,
+  friendlyError,
+  isIndianPhone,
+  isSaneName,
+  passwordProblem,
+  timesLeaked,
+} from '../../lib/validate'
 import Button from '../../components/ui/Button'
 import Logo from '../../components/ui/Logo'
 import Input from '../../components/ui/Input'
@@ -61,6 +68,19 @@ export default function Signup() {
     }
 
     setBusy(true)
+
+    // Reject passwords that have already appeared in a public breach.
+    // (The password itself never leaves this device — see timesLeaked.)
+    const leaked = await timesLeaked(password)
+    if (leaked > 0) {
+      setError(
+        `That password has appeared in ${leaked.toLocaleString('en-IN')} data breaches. ` +
+          'Please pick a different one.',
+      )
+      setBusy(false)
+      return
+    }
+
     try {
       await signUp({
         email: email.trim(),
