@@ -1,14 +1,5 @@
 -- ============================================================
 -- REVERSE — the whole database, in one file.
---
--- HOW TO RUN: Supabase dashboard -> SQL Editor -> New query ->
--- paste this whole file -> Run.
---
--- It builds every table, every security rule, and the image store.
--- It deletes any old Reverse tables first, so it is safe to run again
--- if something goes wrong.
--- ============================================================
-
 
 -- ------------------------------------------------------------
 -- 0. Start from a clean slate
@@ -354,4 +345,4 @@ create policy "users can delete their own images" on storage.objects
   for delete to authenticated using (bucket_id = 'images' and owner = auth.uid());
 
 
--- Done. You should see "Success. No rows returned".
+
