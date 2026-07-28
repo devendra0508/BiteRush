@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Bite-Rush: a lightning bolt (the rush) with a bite taken out of it,
+       crumbs still flying. One shape, both words. -->
+  <rect width="64" height="64" rx="16" fill="#1B4332"/>
+  <path d="M16 2h32a14 14 0 0 1 14 14v6H2v-6A14 14 0 0 1 16 2z" fill="#ffffff" opacity="0.07"/>
+  <!-- the bolt's own shadow, pressed into the tile -->
+  <path d="M31 8 L12 38.5 h13.5 L21 60.5 L52 26.5 H37.5 L46 8 Z" fill="#0d2418" opacity="0.55"/>
+  <!-- the bolt -->
+  <path d="M31 5.5 L12 36 h13.5 L21 58 L52 24 H37.5 L46 5.5 Z" fill="#F2A900"/>
+  <!-- lit top edge -->
+  <path d="M31 5.5 L46 5.5 L42.8 13.5 L27 13.5 Z" fill="#FFC94D"/>
+  <!-- the bite -->
+  <circle cx="45" cy="13" r="6.5" fill="#1B4332"/>
+  <circle cx="38.5" cy="8" r="4" fill="#1B4332"/>
+  <!-- crumbs -->
+  <circle cx="53" cy="9" r="1.8" fill="#FFC94D"/>
+  <circle cx="55.5" cy="15.5" r="1.3" fill="#FFC94D"/>
+  <circle cx="50" cy="3.8" r="1.1" fill="#FFC94D"/>
+</svg>
