@@ -1,20 +1,28 @@
--- ============================================
--- Reverse — demo data
+-- ============================================================
+-- BITE-RUSH — demo data: four restaurants across TWO cities,
+-- so the city filter is visibly doing its job.
 --
--- BEFORE RUNNING THIS: sign up inside the app as a restaurant owner using
--- the email  owner@test.com  (choose "I run a restaurant" on the signup screen).
--- This script attaches four demo restaurants to that account.
+--   Bhopal : Anna's Dosa Corner, Punjabi Tadka  (with rescue deals LIVE)
+--   Indore : Biryani Bagh, The Bowl Company     (one rescue deal LIVE)
 --
--- Safe to re-run: it clears the previous demo restaurants first.
--- ============================================
+-- BEFORE RUNNING THIS: sign up inside the app as a restaurant owner with
+-- the email  owner@test.com  ("I'm a Restaurant Owner" on the sign-up
+-- screen). This script attaches all four restaurants to that account.
+--
+-- HOW TO RUN: Supabase dashboard -> SQL Editor -> New query -> paste ->
+-- Run. Safe to re-run: it clears the previous demo restaurants first.
+--
+-- Rescue deals are seeded ALREADY LIVE (they "started" an hour ago), so
+-- the Rescue screen has something to show the moment you open it.
+-- ============================================================
 
 do $$
 declare
-  v_owner uuid;
+  v_owner   uuid;
   r_dosa    uuid;
   r_punjabi uuid;
-  r_bowl    uuid;
   r_biryani uuid;
+  r_bowl    uuid;
 begin
   -- Find the owner account by email
   select p.id into v_owner
@@ -25,7 +33,7 @@ begin
 
   if v_owner is null then
     raise exception
-      'No account found for owner@test.com. Sign up in the app first (pick "I run a restaurant"), then run this file again.';
+      'No account found for owner@test.com. Sign up in the app first (pick "I''m a Restaurant Owner"), then run this file again.';
   end if;
 
   -- Make sure that account is flagged as an owner
@@ -35,124 +43,98 @@ begin
   delete from restaurants where owner_id = v_owner;
 
   -- ---------------------------------------------------------------
-  -- 1. Anna's Dosa Corner
+  -- BHOPAL 1 · Anna's Dosa Corner (South Indian)
   -- ---------------------------------------------------------------
-  insert into restaurants (owner_id, name, description, address, lat, lng, image_url, is_open)
+  insert into restaurants (owner_id, name, description, cuisine, address, city, lat, lng, rating, image_url, is_open)
   values (
     v_owner,
     'Anna''s Dosa Corner',
-    'Crisp dosas and filter coffee, made the Madras way since 1994.',
-    '12 Gandhi Bazaar, Basavanagudi',
-    12.9422, 77.5735,
-    'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=800&q=80',
+    'Crispy dosas and strong filter coffee, made the Madras way since 1998.',
+    'South Indian',
+    '12 MP Nagar Zone 1',
+    'Bhopal', 23.2332, 77.4343, 4.5,
+    'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=800&q=60',
     true
-  ) returning id into r_dosa;
+  )
+  returning id into r_dosa;
 
-  insert into menu_items (restaurant_id, name, description, price, category, image_url, is_available, is_rescue_deal, rescue_discount_pct, rescue_active_from) values
-    (r_dosa, 'Masala Dosa', 'Golden crisp dosa with spiced potato filling', 120, 'main',
-     'https://images.unsplash.com/photo-1630383249896-424e482df921?w=600&q=80', true, false, null, null),
-    (r_dosa, 'Ghee Podi Dosa', 'Dosa smothered in gunpowder chutney and ghee', 150, 'main',
-     'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600&q=80', true, false, null, null),
-    (r_dosa, 'Idli Sambar (3 pcs)', 'Steamed rice cakes with hot sambar', 80, 'main',
-     'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=600&q=80', true, true, 40, now() - interval '2 hours'),
-    (r_dosa, 'Medu Vada', 'Crunchy lentil doughnuts, two pieces', 60, 'side',
-     'https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?w=600&q=80', true, false, null, null),
-    (r_dosa, 'Coconut Chutney', 'Fresh ground, made this morning', 30, 'side',
-     null, true, false, null, null),
-    (r_dosa, 'Filter Coffee', 'Strong, frothy, served in a steel tumbler', 45, 'drink',
-     'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&q=80', true, false, null, null),
-    (r_dosa, 'Rava Kesari', 'Warm semolina pudding with cashew and saffron', 70, 'dessert',
-     null, true, true, 35, now() - interval '2 hours');
+  insert into menu_items (restaurant_id, name, description, price, category, is_available, is_rescue_deal, rescue_discount_pct, rescue_active_from) values
+    (r_dosa, 'Masala Dosa',        'Crisp rice crepe, spiced potato, chutney and sambar.', 120, 'main',    true, false, null, null),
+    (r_dosa, 'Mysore Masala Dosa', 'The fiery red-chutney cousin of the classic.',         140, 'main',    true, false, null, null),
+    (r_dosa, 'Idli Sambar (4)',    'Steamed and soft, drowning in hot sambar.',             80, 'main',    true, true,  40,  now() - interval '1 hour'),
+    (r_dosa, 'Medu Vada (2)',      'Crunchy outside, cloud inside.',                        60, 'side',    true, false, null, null),
+    (r_dosa, 'Filter Coffee',      'Frothy, strong, in a steel tumbler.',                   45, 'drink',   true, false, null, null),
+    (r_dosa, 'Kesari Bath',        'Warm saffron semolina sweet.',                          70, 'dessert', true, true,  30,  now() - interval '1 hour');
 
   -- ---------------------------------------------------------------
-  -- 2. Punjabi Rasoi
+  -- BHOPAL 2 · Punjabi Tadka (North Indian)
   -- ---------------------------------------------------------------
-  insert into restaurants (owner_id, name, description, address, lat, lng, image_url, is_open)
+  insert into restaurants (owner_id, name, description, cuisine, address, city, lat, lng, rating, image_url, is_open)
   values (
     v_owner,
-    'Punjabi Rasoi',
-    'Slow-cooked dal, tandoori breads and everything your nani would approve of.',
-    '45 Model Town Road, Ludhiana',
-    30.9010, 75.8573,
-    'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800&q=80',
+    'Punjabi Tadka',
+    'Butter-heavy Punjabi comfort food. Rotis straight off the tandoor.',
+    'North Indian',
+    '45 Kolar Road, Lalita Nagar',
+    'Bhopal', 23.1793, 77.4220, 4.2,
+    'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800&q=60',
     true
-  ) returning id into r_punjabi;
+  )
+  returning id into r_punjabi;
 
-  insert into menu_items (restaurant_id, name, description, price, category, image_url, is_available, is_rescue_deal, rescue_discount_pct, rescue_active_from) values
-    (r_punjabi, 'Dal Makhani', 'Black lentils simmered overnight with cream', 220, 'main',
-     'https://images.unsplash.com/photo-1626500155537-8c1ba0b3f5b3?w=600&q=80', true, false, null, null),
-    (r_punjabi, 'Paneer Butter Masala', 'Cottage cheese in a rich tomato gravy', 260, 'main',
-     'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=600&q=80', true, false, null, null),
-    (r_punjabi, 'Chole Bhature', 'Spiced chickpeas with two puffed bhature', 180, 'main',
-     'https://images.unsplash.com/photo-1626132647523-66f5bf380027?w=600&q=80', true, true, 30, now() - interval '2 hours'),
-    (r_punjabi, 'Butter Naan', 'Tandoor baked, brushed with butter', 50, 'side',
-     'https://images.unsplash.com/photo-1697155406014-04dc649b0284?w=600&q=80', true, false, null, null),
-    (r_punjabi, 'Jeera Rice', 'Basmati tossed with cumin', 90, 'side',
-     null, true, false, null, null),
-    (r_punjabi, 'Boondi Raita', 'Cooling yoghurt with crisp boondi', 60, 'side',
-     null, true, true, 40, now() - interval '2 hours'),
-    (r_punjabi, 'Sweet Lassi', 'Thick, chilled, topped with malai', 80, 'drink',
-     'https://images.unsplash.com/photo-1626074353765-517a681e40be?w=600&q=80', true, false, null, null),
-    (r_punjabi, 'Gulab Jamun (2 pcs)', 'Warm, syrupy, obligatory', 70, 'dessert',
-     'https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?w=600&q=80', true, false, null, null);
+  insert into menu_items (restaurant_id, name, description, price, category, is_available, is_rescue_deal, rescue_discount_pct, rescue_active_from) values
+    (r_punjabi, 'Butter Paneer with Kulcha (3 pc)', 'The house special — rich, smoky, unmissable.', 125, 'main',    true, false, null, null),
+    (r_punjabi, 'Dal Makhani',                      'Simmered overnight on a slow flame.',          160, 'main',    true, true,  35,  now() - interval '1 hour'),
+    (r_punjabi, 'Chole Bhature',                    'Two fluffy bhature with spicy chole.',         130, 'main',    true, false, null, null),
+    (r_punjabi, 'Tandoori Roti (2)',                'Charred just right.',                           30, 'side',    true, false, null, null),
+    (r_punjabi, 'Sweet Lassi',                      'Thick enough to stand a spoon in.',             70, 'drink',   true, false, null, null),
+    (r_punjabi, 'Gulab Jamun (2)',                  'Warm, syrupy, dangerous.',                      60, 'dessert', true, false, null, null);
 
   -- ---------------------------------------------------------------
-  -- 3. Bombay Bowl Co.
+  -- INDORE 1 · Biryani Bagh (Hyderabadi)
   -- ---------------------------------------------------------------
-  insert into restaurants (owner_id, name, description, address, lat, lng, image_url, is_open)
+  insert into restaurants (owner_id, name, description, cuisine, address, city, lat, lng, rating, image_url, is_open)
   values (
     v_owner,
-    'Bombay Bowl Co.',
-    'Grain bowls, salads and cold-pressed juice. Light on the stomach, heavy on flavour.',
-    '8 Carter Road, Bandra West',
-    19.0607, 72.8262,
-    'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&q=80',
+    'Biryani Bagh',
+    'Dum biryani sealed the Hyderabadi way. Lift the lid, smell the saffron.',
+    'Hyderabadi',
+    '8 Sudama Nagar',
+    'Indore', 22.7000, 75.8400, 4.6,
+    'https://images.unsplash.com/photo-1563379091339-03246963d96a?w=800&q=60',
     true
-  ) returning id into r_bowl;
+  )
+  returning id into r_biryani;
 
-  insert into menu_items (restaurant_id, name, description, price, category, image_url, is_available, is_rescue_deal, rescue_discount_pct, rescue_active_from) values
-    (r_bowl, 'Rajma Quinoa Bowl', 'Kidney beans, quinoa, avocado, mint yoghurt', 290, 'main',
-     'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600&q=80', true, false, null, null),
-    (r_bowl, 'Paneer Tikka Bowl', 'Charred paneer over brown rice and greens', 310, 'main',
-     'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=600&q=80', true, true, 25, now() - interval '2 hours'),
-    (r_bowl, 'Chickpea Chaat Salad', 'Crunchy, tangy, generous with the chaat masala', 190, 'main',
-     'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&q=80', true, false, null, null),
-    (r_bowl, 'Sweet Potato Fries', 'Baked, not fried, with chipotle dip', 130, 'side',
-     'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=600&q=80', true, false, null, null),
-    (r_bowl, 'Garlic Edamame', 'Steamed and tossed in sea salt', 110, 'side',
-     null, true, false, null, null),
-    (r_bowl, 'Cold Pressed Orange', 'Nothing added, ever', 90, 'drink',
-     'https://images.unsplash.com/photo-1613478223719-2ab802602423?w=600&q=80', true, false, null, null),
-    (r_bowl, 'Nimbu Pudina Cooler', 'Lime, mint, a little rock salt', 70, 'drink',
-     null, true, true, 30, now() - interval '2 hours'),
-    (r_bowl, 'Dark Chocolate Mousse', 'Made with jaggery, not sugar', 140, 'dessert',
-     null, true, false, null, null);
+  insert into menu_items (restaurant_id, name, description, price, category, is_available, is_rescue_deal, rescue_discount_pct, rescue_active_from) values
+    (r_biryani, 'Veg Dum Biryani',     'Layered rice, saffron, fried onions, served with raita.', 180, 'main',    true, true,  45,  now() - interval '1 hour'),
+    (r_biryani, 'Paneer 65 Biryani',   'The spicy one. Not for the faint-hearted.',               220, 'main',    true, false, null, null),
+    (r_biryani, 'Mirchi ka Salan',     'The proper accompaniment.',                                60, 'side',    true, false, null, null),
+    (r_biryani, 'Double ka Meetha',    'Hyderabadi bread pudding.',                                90, 'dessert', true, false, null, null),
+    (r_biryani, 'Salted Chaas',        'Cooling buttermilk.',                                      40, 'drink',   true, false, null, null);
 
   -- ---------------------------------------------------------------
-  -- 4. Midnight Biryani House  (currently closed — shows the closed state)
+  -- INDORE 2 · The Bowl Company (Continental)
   -- ---------------------------------------------------------------
-  insert into restaurants (owner_id, name, description, address, lat, lng, image_url, is_open)
+  insert into restaurants (owner_id, name, description, cuisine, address, city, lat, lng, rating, image_url, is_open)
   values (
     v_owner,
-    'Midnight Biryani House',
-    'Dum biryani cooked in sealed handis. Open late, closed early.',
-    '22 Charminar Road, Hyderabad',
-    17.3616, 78.4747,
-    'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800&q=80',
-    false
-  ) returning id into r_biryani;
+    'The Bowl Company',
+    'One-bowl meals: grain, greens, sauce, crunch. Fast and filling.',
+    'Continental',
+    '21 New Palasia',
+    'Indore', 22.7245, 75.8840, 4.0,
+    'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800&q=60',
+    true
+  )
+  returning id into r_bowl;
 
-  insert into menu_items (restaurant_id, name, description, price, category, image_url, is_available, is_rescue_deal, rescue_discount_pct, rescue_active_from) values
-    (r_biryani, 'Hyderabadi Veg Biryani', 'Long grain rice, fried onion, saffron', 280, 'main',
-     'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=600&q=80', true, false, null, null),
-    (r_biryani, 'Paneer Dum Biryani', 'Slow cooked with marinated paneer', 320, 'main',
-     null, true, false, null, null),
-    (r_biryani, 'Mirchi Ka Salan', 'Peanut and chilli gravy, the classic partner', 90, 'side',
-     null, true, false, null, null),
-    (r_biryani, 'Masala Chaas', 'Spiced buttermilk to cool it all down', 50, 'drink',
-     null, true, false, null, null),
-    (r_biryani, 'Double Ka Meetha', 'Bread pudding soaked in cardamom milk', 110, 'dessert',
-     null, true, false, null, null);
+  insert into menu_items (restaurant_id, name, description, price, category, is_available, is_rescue_deal, rescue_discount_pct, rescue_active_from) values
+    (r_bowl, 'Peri Peri Paneer Bowl', 'Rice, charred paneer, peri peri drizzle.',   190, 'main',    true, false, null, null),
+    (r_bowl, 'Mexican Burrito Bowl',  'Beans, corn salsa, sour cream, nachos.',     210, 'main',    true, false, null, null),
+    (r_bowl, 'Garlic Bread (4)',      'With the good butter.',                       90, 'side',    true, false, null, null),
+    (r_bowl, 'Iced Lemon Tea',        'Brewed, not from powder.',                    80, 'drink',   true, false, null, null),
+    (r_bowl, 'Choco Lava Cake',       'Cut it open, watch it flow.',                110, 'dessert', true, false, null, null);
 
-  raise notice 'Demo data loaded: 4 restaurants and their menus.';
+  raise notice 'Done: 4 restaurants (2 Bhopal, 2 Indore), 22 dishes, 4 rescue deals live.';
 end $$;

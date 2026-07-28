@@ -7,7 +7,8 @@ create table if not exists addresses (
 
   label      text not null default 'Other',   
   line       text not null,                   
-  city       text,                            
+  city       text,
+  lat        double precision,
   lng        double precision,
 
   created_at timestamptz not null default now()

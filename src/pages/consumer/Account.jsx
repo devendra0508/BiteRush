@@ -203,9 +203,13 @@ export default function Account() {
   const shown = orders.slice(0, shownCount)
 
   return (
-    <AppShell>
+    <AppShell wide>
+      {/* Phone: one column. Desktop: profile rail on the left (sticky),
+          order history spreading out on the right. */}
+      <div className="md:grid md:grid-cols-[360px_minmax(0,1fr)] md:items-start md:gap-8 md:pt-8">
+        <div className="md:sticky md:top-20">
       {/* ---- Header: who you are ---- */}
-      <div className="-mx-5 bg-brand-wash px-5 pt-8 pb-6">
+      <div className="-mx-5 bg-brand-wash px-5 pt-8 pb-6 md:mx-0 md:rounded-[24px] md:px-6 md:pt-6 md:shadow-[var(--shadow-soft)]">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-2xl tracking-wide text-ink uppercase">My Account</h1>
 
@@ -356,13 +360,18 @@ export default function Account() {
           </span>
         </Link>
       </div>
+        </div>
 
+        {/* ---- Right side: the order history ---- */}
+        <div className="md:min-w-0">
       {note && (
-        <p className="mt-4 rounded-2xl bg-amber/15 px-4 py-3 text-sm text-ink">{note}</p>
+        <p className="mt-4 rounded-2xl bg-amber/15 px-4 py-3 text-sm text-ink md:mt-0 md:mb-5">
+          {note}
+        </p>
       )}
 
       {/* ---- Orders ---- */}
-      <h2 className="mt-7 mb-3 text-sm font-semibold tracking-wide text-ink-soft uppercase">
+      <h2 className="mt-7 mb-3 text-sm font-semibold tracking-wide text-ink-soft uppercase md:mt-0">
         Past orders
       </h2>
 
@@ -384,7 +393,7 @@ export default function Account() {
         </div>
       ) : (
         <>
-          <div className="space-y-4">
+          <div className="grid gap-4 xl:grid-cols-2">
             {shown.map((order) => {
               const lines = order.order_items ?? []
               const extra = lines.length - 2
@@ -452,6 +461,8 @@ export default function Account() {
           )}
         </>
       )}
+        </div>
+      </div>
 
       {/* ---- Edit profile sheet ---- */}
       {editing && (
