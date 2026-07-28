@@ -62,7 +62,7 @@ export default function Cart() {
   }
 
   return (
-    <AppShell>
+    <AppShell wide>
       <header className="flex items-end justify-between pt-10 pb-5">
         <div>
           <h1 className="text-3xl text-ink">Your cart</h1>
@@ -76,6 +76,11 @@ export default function Cart() {
           Clear
         </button>
       </header>
+
+      {/* Phone: one column. Desktop: dishes on the left, the bill parked
+          on the right where the eye expects a checkout summary. */}
+      <div className="md:grid md:grid-cols-[minmax(0,1fr)_360px] md:items-start md:gap-8">
+        <div className="md:min-w-0">
 
       {/* Items */}
       <div className="space-y-3">
@@ -251,8 +256,13 @@ export default function Cart() {
         )}
       </div>
 
+        </div>
+
+        {/* ---- The bill: sticky sidebar on a desktop ---- */}
+        <div className="md:sticky md:top-24">
+
       {/* Bill */}
-      <div className="mt-6 rounded-[20px] bg-white p-5 shadow-[var(--shadow-soft)]">
+      <div className="mt-6 rounded-[20px] bg-white p-5 shadow-[var(--shadow-soft)] md:mt-0">
         <h2 className="mb-3 text-sm font-semibold tracking-wide text-ink-soft uppercase">
           Bill details
         </h2>
@@ -282,11 +292,14 @@ export default function Cart() {
         )}
       </div>
 
-      {/* Checkout — this is the moment we ask for a login */}
+      {/* Checkout */}
       <div className="mt-5">
         <Button variant="brand" size="lg" full onClick={handleCheckout}>
           Proceed to Pay · {rupees(totals.total)}
         </Button>
+      </div>
+
+        </div>
       </div>
     </AppShell>
   )

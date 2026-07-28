@@ -257,7 +257,7 @@ export default function Checkout() {
   }
 
   return (
-    <AppShell>
+    <AppShell wide>
       <header className="pt-10 pb-6">
         <h1 className="text-3xl leading-tight text-ink">Checkout</h1>
         <p className="mt-1 text-sm text-ink-soft">
@@ -267,6 +267,11 @@ export default function Checkout() {
           </Link>
         </p>
       </header>
+
+      {/* Phone: one column. Desktop: the decisions on the left, the bill
+          and the pay button parked on the right. */}
+      <div className="md:grid md:grid-cols-[minmax(0,1fr)_360px] md:items-start md:gap-8">
+        <div className="space-y-4 md:min-w-0">
 
       {/* ---- Where ---- */}
       <section className="rounded-[20px] bg-white p-5 shadow-[var(--shadow-soft)]">
@@ -404,8 +409,13 @@ export default function Checkout() {
         </section>
       )}
 
+        </div>
+
+        {/* ---- The bill: sticky sidebar on a desktop ---- */}
+        <div className="md:sticky md:top-24">
+
       {/* ---- Bill ---- */}
-      <section className="mt-4 rounded-[20px] bg-white p-5 shadow-[var(--shadow-soft)]">
+      <section className="mt-4 rounded-[20px] bg-white p-5 shadow-[var(--shadow-soft)] md:mt-0">
         <h2 className="mb-3 text-sm font-semibold tracking-wide text-ink-soft uppercase">
           Bill details
         </h2>
@@ -449,6 +459,9 @@ export default function Checkout() {
         >
           {method === 'razorpay' ? 'Proceed to Pay' : 'Place order'} · {rupees(totals.total)}
         </Button>
+      </div>
+
+        </div>
       </div>
 
       {/* ---- "Choose a delivery address" ---- */}
