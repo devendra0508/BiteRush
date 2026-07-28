@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { CATEGORIES } from '../../lib/config'
 import { round2, rupees } from '../../lib/money'
+import { clean, isSaneAmount, isSaneDiscount, isSaneName, friendlyError } from '../../lib/validate'
 import ImageUpload from '../ui/ImageUpload'
 import Input from '../ui/Input'
 import Textarea from '../ui/Textarea'
@@ -80,10 +81,12 @@ export default function DishForm({ dish, restaurantId, onClose, onSaved }) {
   async function handleSubmit(e) {
     e.preventDefault()
 
-    if (!form.name.trim()) return setError('Give the dish a name.')
-    if (!Number.isFinite(price) || price < 0) return setError('Enter a valid price.')
+    if (!isSaneName(form.name, 120)) return setError('Give the dish a name (2–120 characters).')
+    if (!isSaneAmount(price, { min: 0, max: 100000 })) {
+      return setError('Enter a price between ₹0 and ₹1,00,000.')
+    }
     if (form.is_rescue_deal) {
-      if (!Number.isFinite(pct) || pct < 1 || pct > 90) {
+      if (!isSaneDiscount(pct)) {
         return setError('The rescue discount must be between 1% and 90%.')
       }
       if (!form.rescue_active_from) {
@@ -96,8 +99,8 @@ export default function DishForm({ dish, restaurantId, onClose, onSaved }) {
 
     const row = {
       restaurant_id: restaurantId,
-      name: form.name.trim(),
-      description: form.description.trim() || null,
+      name: clean(form.name, 120),
+      description: clean(form.description, 300) || null,
       price: round2(price),
       category: form.category,
       image_url: form.image_url,
@@ -116,7 +119,7 @@ export default function DishForm({ dish, restaurantId, onClose, onSaved }) {
 
     setSaving(false)
     if (e1) {
-      setError(e1.message)
+      setError(friendlyError(e1))
       return
     }
     onSaved(data)

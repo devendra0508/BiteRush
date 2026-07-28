@@ -6,6 +6,7 @@ import { useLocationCity } from '../../context/LocationContext'
 import { sameCity } from '../../lib/geo'
 import { comboShape, findCombos } from '../../lib/combos'
 import { rupees } from '../../lib/money'
+import { friendlyError, isSaneAmount } from '../../lib/validate'
 import { isRescueActive } from '../../lib/rescue'
 import AppShell from '../../components/layout/AppShell'
 import Spinner from '../../components/ui/Spinner'
@@ -87,7 +88,7 @@ export default function Budget() {
       ])
 
       if (!active) return
-      if (e1 || e2) setError((e1 ?? e2).message)
+      if (e1 || e2) setError(friendlyError(e1 ?? e2))
       setPlaces(restaurants ?? [])
       setItems(menu ?? [])
       setLoading(false)
@@ -102,7 +103,7 @@ export default function Budget() {
   /** The best couple of combos from each open restaurant in this city. */
   const results = useMemo(() => {
     const money = Number(budget)
-    if (!Number.isFinite(money) || money <= 0) return []
+    if (!isSaneAmount(money, { min: 1, max: 100000 })) return []
 
     return places
       .filter((place) => sameCity(place.city, city))
@@ -158,6 +159,7 @@ export default function Budget() {
             value={budget}
             onChange={(e) => setBudget(e.target.value)}
             placeholder="200"
+            maxLength={6}
             className="w-full min-w-0 border-none bg-transparent text-4xl font-bold text-ink placeholder:text-ink-soft/30 focus:outline-none"
           />
         </div>

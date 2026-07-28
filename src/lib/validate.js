@@ -1,0 +1,98 @@
+/**
+ * Input checks and friendly error messages.
+ *
+ * Two jobs:
+ *   1. Catch bad input before it is sent (fast feedback for the customer).
+ *   2. Turn technical database errors into something a human can read —
+ *      a raw error like 'new row violates row-level security policy for
+ *      table "orders"' tells an attacker how the system is built, and
+ *      tells an ordinary person nothing at all.
+ *
+ * These are the FIRST line of defence only. The database enforces the same
+ * rules again on the server, where nobody can edit them.
+ */
+
+/** Indian mobile: 10 digits starting 6–9, with or without +91 and spaces. */
+export function isIndianPhone(value = '') {
+  const digits = String(value).replace(/[^\d]/g, '')
+  const local = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
+  return /^[6-9]\d{9}$/.test(local)
+}
+
+/** A name that is a name: not blank, not a paragraph. */
+export function isSaneName(value = '', max = 80) {
+  const clean = String(value).trim()
+  return clean.length >= 2 && clean.length <= max
+}
+
+/** Passwords: eight characters is the modern floor. */
+export function passwordProblem(value = '') {
+  if (value.length < 8) return 'Password must be at least 8 characters.'
+  if (/^\d+$/.test(value)) return 'Use letters as well as numbers.'
+  return null
+}
+
+/** Money the customer types: a positive, sensible number of rupees. */
+export function isSaneAmount(value, { min = 1, max = 100000 } = {}) {
+  const n = Number(value)
+  return Number.isFinite(n) && n >= min && n <= max
+}
+
+/** Whole numbers of plates. */
+export function isSaneQty(value, { max = 50 } = {}) {
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 1 && n <= max
+}
+
+/** Rescue discounts live between 1% and 90%. */
+export function isSaneDiscount(value) {
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 1 && n <= 90
+}
+
+/** Trim, collapse runaway whitespace, and cap the length. */
+export function clean(value = '', max = 200) {
+  return String(value).replace(/\s+/g, ' ').trim().slice(0, max)
+}
+
+/**
+ * Turn any thrown error into a sentence worth showing someone.
+ * Anything we do not recognise becomes a generic apology — technical
+ * detail goes to the console for us, never to the screen.
+ */
+export function friendlyError(err, fallback = 'Something went wrong. Please try again.') {
+  const raw = typeof err === 'string' ? err : (err?.message ?? '')
+
+  // Messages our own database triggers raise are already written for humans.
+  const ours = [
+    'closed right now',
+    'sold out',
+    'no longer on the menu',
+    'different restaurant',
+    'cannot be changed',
+    'already finished',
+    'one step at a time',
+    'not been paid for yet',
+    'add up',
+    'Rs 500 or more',
+    'nothing in it',
+    'between 1 and 50',
+    'no longer be changed',
+    'does not exist',
+    'already paid',
+    'was cancelled',
+    'ran out',
+    'not your order',
+    'log in',
+  ]
+  if (ours.some((phrase) => raw.includes(phrase))) return raw
+
+  // Anything mentioning the plumbing gets replaced.
+  const leaky = /row-level security|violates|constraint|relation |column |jwt|token|supabase|postgres|duplicate key|syntax/i
+  if (!raw || leaky.test(raw)) {
+    if (import.meta.env.DEV) console.debug('[hidden error]', raw)
+    return fallback
+  }
+
+  return raw
+}

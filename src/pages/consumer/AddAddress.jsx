@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLocationCity } from '../../context/LocationContext'
 import { reverseGeocode } from '../../lib/geo'
 import { addressIcon } from '../../lib/address'
+import { clean, isSaneName } from '../../lib/validate'
 import MapPicker from '../../components/map/MapPicker'
 import PlaceSearch from '../../components/map/PlaceSearch'
 import Button from '../../components/ui/Button'
@@ -79,14 +80,14 @@ export default function AddAddress() {
   }
 
   async function save() {
-    if (!pin || !building.trim() || !saveAs.trim()) return
+    if (!pin || !building.trim() || !isSaneName(saveAs, 40)) return
     try {
       await addAddress({
-        label: saveAs.trim(),
-        building: building.trim(),
-        street: street.trim(),
+        label: clean(saveAs, 40),
+        building: clean(building, 120),
+        street: clean(street, 120),
         area: spot.area,
-        instructions: instructions.trim(),
+        instructions: clean(instructions, 200),
         city: spot.city,
         lat: pin.lat,
         lng: pin.lng,

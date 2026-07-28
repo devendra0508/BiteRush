@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
+import { friendlyError } from '../../lib/validate'
 import { FullPageSpinner } from '../../components/ui/Spinner'
 import Button from '../../components/ui/Button'
 import Logo from '../../components/ui/Logo'
@@ -42,7 +43,7 @@ export default function Login() {
 
       navigate(me?.role === 'owner' ? '/owner' : next, { replace: true })
     } catch (err) {
-      setError(err.message ?? 'Could not log in. Please try again.')
+      setError(friendlyError(err, 'Wrong email or password. Please try again.'))
       setBusy(false)
     }
   }

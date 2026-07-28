@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { friendlyError } from '../lib/validate'
 import { useAuth } from './AuthContext'
 import { FullPageSpinner } from '../components/ui/Spinner'
 
@@ -43,7 +44,7 @@ export function OwnerProvider() {
       .eq('owner_id', user.id)
       .order('created_at')
 
-    if (e) setError(e.message)
+    if (e) setError(friendlyError(e))
     setRestaurants(data ?? [])
     setLoading(false)
     return data ?? []

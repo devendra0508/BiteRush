@@ -6,10 +6,10 @@ import { useCart } from '../../context/CartContext'
 import { useLocationCity } from '../../context/LocationContext'
 import { COD_MIN_TOTAL, TAX_PCT } from '../../lib/config'
 import { rupees } from '../../lib/money'
-import { effectivePrice } from '../../lib/rescue'
 import { splitBill, unassignedLines } from '../../lib/split'
 import { payForOrder, razorpayReady } from '../../lib/razorpay'
 import { addressIcon, formatAddress } from '../../lib/address'
+import { friendlyError } from '../../lib/validate'
 import AppShell from '../../components/layout/AppShell'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
@@ -75,6 +75,8 @@ export default function Checkout() {
   }, [restaurantId])
 
   async function placeOrder() {
+    // A second tap must never create a second order.
+    if (placing) return
     if (!selectedAddress) {
       setError('Choose a delivery address first.')
       return
@@ -89,15 +91,14 @@ export default function Checkout() {
       .join(' · ')
 
     // 1. The order itself.
+    //    Note: the money fields are deliberately NOT sent. The database
+    //    works the bill out from the real menu prices — the browser is
+    //    never trusted with what things cost.
     const { data: order, error: e1 } = await supabase
       .from('orders')
       .insert({
         customer_id: user.id,
         restaurant_id: restaurant.id,
-        subtotal: totals.subtotal,
-        delivery_fee: totals.deliveryFee,
-        tax: totals.tax,
-        total: totals.total,
         payment_method: method,
         delivery_address: deliveryLine,
         delivery_lat: selectedAddress.lat ?? null,
@@ -109,18 +110,18 @@ export default function Checkout() {
 
     if (e1) {
       setPlacing(false)
-      setError(e1.message)
+      setError(friendlyError(e1))
       return
     }
 
-    // 2. The dishes, with the price they were bought at.
+    // 2. The dishes. Prices are stamped on by the database, not by us.
     const { error: e2 } = await supabase.from('order_items').insert(
       lines.map((l) => ({
         order_id: order.id,
         menu_item_id: l.id,
         name_snapshot: l.name,
         qty: l.qty,
-        unit_price: effectivePrice(l),
+        unit_price: 0, // replaced with the real menu price server-side
         assigned_to: l.assignedTo,
       })),
     )
@@ -129,14 +130,34 @@ export default function Checkout() {
       // Don't leave a half-made order behind.
       await supabase.from('orders').delete().eq('id', order.id)
       setPlacing(false)
-      setError(e2.message)
+      setError(friendlyError(e2))
       return
     }
 
-    // 3. Who owes what, if this is a split order.
-    if (isSplit) {
+    // 3. Read the bill back. This is the authoritative one — if a rescue
+    //    discount expired while the cart sat open, this is where we find out.
+    const { data: placed } = await supabase
+      .from('orders')
+      .select('total, delivery_fee, tax, order_items(qty, unit_price, assigned_to)')
+      .eq('id', order.id)
+      .single()
+
+    // 4. Who owes what — worked out from the server's prices, so the shares
+    //    always add up to the real bill.
+    if (isSplit && placed) {
+      const serverShares = splitBill({
+        lines: (placed.order_items ?? []).map((l) => ({
+          price: Number(l.unit_price),
+          qty: l.qty,
+          assignedTo: l.assigned_to,
+        })),
+        people,
+        deliveryFee: Number(placed.delivery_fee),
+        tax: Number(placed.tax),
+      })
+
       const { error: e3 } = await supabase.from('split_payments').insert(
-        shares.map((s) => ({
+        serverShares.map((s) => ({
           order_id: order.id,
           person_name: s.name,
           amount: s.amount,
@@ -144,12 +165,12 @@ export default function Checkout() {
       )
       if (e3) {
         setPlacing(false)
-        setError(e3.message)
+        setError(friendlyError(e3))
         return
       }
     }
 
-    // 4. Paying online happens right here, before we go anywhere.
+    // 5. Paying online happens right here, before we go anywhere.
     //    You only leave this screen once the order is genuinely placed:
     //      paid    -> off to the tracking screen
     //      gave up -> the order is rolled back, the cart stays, you stay
@@ -175,9 +196,8 @@ export default function Checkout() {
           )
           return
         }
-        // The payment may have gone through but the check failed — keep the
-        // order and let the tracking screen sort out its true state.
-        console.warn('Payment not confirmed:', err.message)
+        // The payment may have gone through but our check failed — keep the
+        // order and let the tracking screen work out its true state.
       }
     }
 
@@ -427,7 +447,7 @@ export default function Checkout() {
           size="lg"
           full
           loading={placing}
-          disabled={!selectedAddress}
+          disabled={!selectedAddress || placing}
           onClick={placeOrder}
         >
           {method === 'razorpay' ? 'Proceed to Pay' : 'Place order'} · {rupees(totals.total)}

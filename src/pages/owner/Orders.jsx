@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { useOwner, LIVE_STATUSES } from '../../context/OwnerContext'
 import { ORDER_FLOW } from '../../lib/config'
 import { rupees } from '../../lib/money'
+import { friendlyError } from '../../lib/validate'
 import OwnerShell from '../../components/layout/OwnerShell'
 import EmptyState from '../../components/ui/EmptyState'
 import Spinner from '../../components/ui/Spinner'
@@ -143,7 +144,7 @@ export default function Orders() {
         .order('created_at', { ascending: false })
 
       if (!active) return
-      if (e) setError(e.message)
+      if (e) setError(friendlyError(e))
       setOrders(data ?? [])
       setLoading(false)
     }
@@ -174,7 +175,7 @@ export default function Orders() {
       .single()
 
     setBusyId(null)
-    if (e) return setError(e.message)
+    if (e) return setError(friendlyError(e))
     setOrders((prev) => prev.map((o) => (o.id === data.id ? data : o)))
   }
 

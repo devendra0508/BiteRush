@@ -4,6 +4,7 @@ import { useCart } from '../../context/CartContext'
 import { effectivePrice, isRescueActive } from '../../lib/rescue'
 import { rupees } from '../../lib/money'
 import { splitBill, unassignedLines } from '../../lib/split'
+import { clean, isSaneName } from '../../lib/validate'
 import { TAX_PCT } from '../../lib/config'
 import AppShell from '../../components/layout/AppShell'
 import EmptyState from '../../components/ui/EmptyState'
@@ -30,7 +31,9 @@ export default function Cart() {
 
   function handleAddPerson(e) {
     e.preventDefault()
-    addPerson(newPerson)
+    const name = clean(newPerson, 40)
+    if (!isSaneName(name, 40)) return
+    addPerson(name)
     setNewPerson('')
   }
 

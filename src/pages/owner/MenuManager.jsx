@@ -5,6 +5,7 @@ import { useOwner } from '../../context/OwnerContext'
 import { CATEGORIES } from '../../lib/config'
 import { rupees } from '../../lib/money'
 import { effectivePrice, isRescueActive } from '../../lib/rescue'
+import { friendlyError } from '../../lib/validate'
 import OwnerShell from '../../components/layout/OwnerShell'
 import DishForm from '../../components/owner/DishForm'
 import EmptyState from '../../components/ui/EmptyState'
@@ -105,7 +106,7 @@ export default function MenuManager() {
       .order('created_at')
       .then(({ data, error: e }) => {
         if (!active) return
-        if (e) setError(e.message)
+        if (e) setError(friendlyError(e))
         setItems(data ?? [])
         setLoading(false)
       })
@@ -144,14 +145,14 @@ export default function MenuManager() {
       .single()
 
     setBusyId(null)
-    if (e) return setError(e.message)
+    if (e) return setError(friendlyError(e))
     setItems((prev) => prev.map((i) => (i.id === data.id ? data : i)))
   }
 
   async function reallyDelete(dish) {
     setConfirmDelete(null)
     const { error: e } = await supabase.from('menu_items').delete().eq('id', dish.id)
-    if (e) return setError(e.message)
+    if (e) return setError(friendlyError(e))
     setItems((prev) => prev.filter((i) => i.id !== dish.id))
   }
 

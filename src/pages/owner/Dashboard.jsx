@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useOwner } from '../../context/OwnerContext'
 import { isRescueActive } from '../../lib/rescue'
 import { rupees } from '../../lib/money'
+import { friendlyError } from '../../lib/validate'
 import OwnerShell from '../../components/layout/OwnerShell'
 import EmptyState from '../../components/ui/EmptyState'
 import Button from '../../components/ui/Button'
@@ -106,7 +107,7 @@ export default function OwnerDashboard() {
     try {
       await patchRestaurant({ is_open: next })
     } catch (err) {
-      setError(err.message)
+      setError(friendlyError(err))
     } finally {
       setToggling(false)
     }

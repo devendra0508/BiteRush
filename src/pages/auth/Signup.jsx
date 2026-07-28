@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { clean, friendlyError, isIndianPhone, isSaneName, passwordProblem } from '../../lib/validate'
 import Button from '../../components/ui/Button'
 import Logo from '../../components/ui/Logo'
 import Input from '../../components/ui/Input'
@@ -43,19 +44,36 @@ export default function Signup() {
     e.preventDefault()
     setError('')
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.')
+    // Checked here for fast feedback; the database checks the same things
+    // again, where nobody can edit the rules.
+    if (!isSaneName(fullName)) {
+      setError('Please enter your name (at least 2 characters).')
+      return
+    }
+    if (!isIndianPhone(phone)) {
+      setError('Enter a 10-digit Indian mobile number, starting 6–9.')
+      return
+    }
+    const pwProblem = passwordProblem(password)
+    if (pwProblem) {
+      setError(pwProblem)
       return
     }
 
     setBusy(true)
     try {
-      await signUp({ email, password, fullName, phone, role })
+      await signUp({
+        email: email.trim(),
+        password,
+        fullName: clean(fullName, 80),
+        phone: clean(phone, 20),
+        role,
+      })
       // Restaurant owners go to their dashboard; everyone else carries on
       // to wherever they were heading.
       navigate(role === 'owner' ? '/owner' : next, { replace: true })
     } catch (err) {
-      setError(err.message ?? 'Could not create your account. Please try again.')
+      setError(friendlyError(err, 'Could not create your account. Please try again.'))
       setBusy(false)
     }
   }
@@ -120,6 +138,7 @@ export default function Signup() {
             label="Your name"
             required
             placeholder="Ashutosh"
+            maxLength={80}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
           />
@@ -128,6 +147,7 @@ export default function Signup() {
             type="tel"
             required
             placeholder="98765 43210"
+            maxLength={20}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
@@ -145,7 +165,7 @@ export default function Signup() {
             type="password"
             required
             autoComplete="new-password"
-            placeholder="At least 6 characters"
+            placeholder="At least 8 characters"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />

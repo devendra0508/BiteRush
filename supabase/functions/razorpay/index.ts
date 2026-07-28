@@ -78,8 +78,25 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const body = await req.json()
-    const { action, orderId } = body
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return json({ error: 'Bad request.' }, 400)
+    }
+
+    const { action, orderId } = body as { action?: unknown; orderId?: unknown }
+
+    // Only these four things can be asked of this function.
+    const ALLOWED = ['create', 'verify', 'split-links', 'split-sync', 'expire']
+    if (typeof action !== 'string' || !ALLOWED.includes(action)) {
+      return json({ error: 'Unknown request.' }, 400)
+    }
+
+    // An order id is always a UUID — reject anything else before it
+    // ever reaches the database.
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    if (typeof orderId !== 'string' || !UUID.test(orderId)) {
+      return json({ error: 'That order reference is not valid.' }, 400)
+    }
 
     // ---- Who is asking? ----
     // We run this query as the logged-in user, so a fake user id gets nowhere.
@@ -163,6 +180,12 @@ Deno.serve(async (req) => {
 
       const dead = await refuseIfDead()
       if (dead) return dead
+
+      // The total is written by the database from real menu prices, so it
+      // can be trusted — but an empty order must never reach Razorpay.
+      if (!(Number(order.total) > 0)) {
+        return json({ error: 'This order has nothing in it.' }, 400)
+      }
 
       // Razorpay counts in paise: Rs 249.50 is 24950.
       const amount = Math.round(Number(order.total) * 100)
@@ -259,6 +282,16 @@ Deno.serve(async (req) => {
         .order('person_name')
 
       if (e) return json({ error: e.message }, 500)
+
+      // The shares must cover the bill exactly — never less. Otherwise a
+      // customer could pay Rs 1 towards a Rs 500 order and call it settled.
+      const share = (rows ?? []).reduce((sum, r) => sum + Number(r.amount), 0)
+      if (rows?.length && Math.abs(share - Number(order.total)) > 0.05) {
+        return json(
+          { error: 'The split does not add up to the bill. Open the cart and set it up again.' },
+          409,
+        )
+      }
 
       const auth = `Basic ${btoa(`${keyId}:${keySecret}`)}`
       const splits = []

@@ -6,6 +6,7 @@ import { useLocationCity } from '../../context/LocationContext'
 import { sameCity } from '../../lib/geo'
 import { effectivePrice, isRescueActive, savings } from '../../lib/rescue'
 import { rupees } from '../../lib/money'
+import { friendlyError } from '../../lib/validate'
 import AppShell from '../../components/layout/AppShell'
 import Button from '../../components/ui/Button'
 
@@ -90,7 +91,7 @@ export default function Rescue() {
       .eq('is_available', true)
       .then(({ data, error: e }) => {
         if (!active) return
-        if (e) setError(e.message)
+        if (e) setError(friendlyError(e))
         setItems(data ?? [])
         setLoading(false)
       })

@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
 import { getCurrentPosition, reverseGeocode } from '../lib/geo'
+import { friendlyError } from '../lib/validate'
 
 /**
  * Where the customer is right now, plus the addresses they have saved.
@@ -81,7 +82,7 @@ export function LocationProvider() {
 
         await saveToProfile(nextCity, lat != null ? { lat, lng } : null)
       } catch (err) {
-        setError(err.message)
+        setError(friendlyError(err))
         throw err
       } finally {
         setBusy(false)
@@ -108,7 +109,7 @@ export function LocationProvider() {
         })
         return found
       } catch (err) {
-        setError(err.message)
+        setError(friendlyError(err))
         throw err
       } finally {
         setBusy(false)
@@ -125,7 +126,7 @@ export function LocationProvider() {
       const point = await getCurrentPosition()
       return await applyPoint(point)
     } catch (err) {
-      setError(err.message)
+      setError(friendlyError(err))
       setBusy(false)
       throw err
     }
@@ -143,7 +144,7 @@ export function LocationProvider() {
       .order('created_at', { ascending: false })
 
     if (e) {
-      setError(e.message)
+      setError(friendlyError(e))
       return []
     }
     setAddresses(data ?? [])
@@ -183,7 +184,7 @@ export function LocationProvider() {
         await setPlace({ city: addrCity, lat, lng, line: composed })
         return data
       } catch (err) {
-        setError(err.message)
+        setError(friendlyError(err))
         throw err
       } finally {
         setBusy(false)
@@ -210,7 +211,7 @@ export function LocationProvider() {
     async (id) => {
       const { error: e } = await supabase.from('addresses').delete().eq('id', id)
       if (e) {
-        setError(e.message)
+        setError(friendlyError(e))
         return
       }
       setAddresses((prev) => prev.filter((a) => a.id !== id))

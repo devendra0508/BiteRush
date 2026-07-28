@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { friendlyError } from '../../lib/validate'
 import { useAuth } from '../../context/AuthContext'
 import { useOwner } from '../../context/OwnerContext'
 import OwnerShell from '../../components/layout/OwnerShell'
@@ -120,7 +121,7 @@ export default function RestaurantSetup() {
       }
       setSaved(true)
     } catch (err) {
-      setError(err.message)
+      setError(friendlyError(err))
     } finally {
       setSaving(false)
     }

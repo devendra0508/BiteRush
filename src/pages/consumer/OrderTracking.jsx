@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { ORDER_FLOW, PAYMENT_WINDOW_MIN, TAX_PCT } from '../../lib/config'
 import { rupees } from '../../lib/money'
 import { orderRef } from '../../lib/order'
+import { friendlyError } from '../../lib/validate'
 import {
   createSplitLinks,
   expireUnpaidOrder,
@@ -43,7 +44,7 @@ export default function OrderTracking() {
       .eq('id', id)
       .maybeSingle()
 
-    if (e) setError(e.message)
+    if (e) setError(friendlyError(e))
     setOrder(data ?? null)
     setLoading(false)
   }, [id])
@@ -88,7 +89,7 @@ export default function OrderTracking() {
         await syncSplitPayments(order.id)
         if (active) await load()
       } catch (err) {
-        if (active) setError(err.message)
+        if (active) setError(friendlyError(err))
       } finally {
         if (active) setSplitBusy(false)
       }
@@ -139,6 +140,7 @@ export default function OrderTracking() {
 
   /** Open the Razorpay window for an order that has not been paid yet. */
   async function payNow() {
+    if (paying) return
     setPaying(true)
     setError('')
     try {
@@ -150,7 +152,7 @@ export default function OrderTracking() {
       await load()
     } catch (err) {
       // Closing the window is not an error worth shouting about.
-      if (!err.dismissed) setError(err.message)
+      if (!err.dismissed) setError(friendlyError(err))
     } finally {
       setPaying(false)
     }
@@ -163,7 +165,7 @@ export default function OrderTracking() {
       await syncSplitPayments(id)
       await load()
     } catch (err) {
-      setError(err.message)
+      setError(friendlyError(err))
     } finally {
       setSplitBusy(false)
     }

@@ -151,6 +151,31 @@ Row Level Security on all of them: owners only touch their own restaurant,
 menu and orders; customers only their own orders and addresses; menus are
 readable by any logged-in user.
 
+## Security
+
+The database is the final judge of money and status: order prices are
+recalculated from the real menu by database triggers, `payment_status` can
+only be set by the payments Edge Function after Razorpay's signature is
+verified, and account roles can never be changed after sign-up. Run the
+migrations in order — `06-security-hardening.sql` is what enforces all of it.
+
+### Known advisory (accepted, tracked)
+
+`npm audit` reports **one** high-severity advisory in `react-router`:
+[GHSA-qwww-vcr4-c8h2](https://github.com/advisories/GHSA-qwww-vcr4-c8h2) —
+*RSC Mode CSRF Bypass*, affecting versions 7.12.0 – 8.2.0.
+
+- **Not exploitable here.** It affects React Server Components with server
+  actions. This app is a client-only SPA using `<BrowserRouter>` — no SSR,
+  no RSC, no route actions.
+- **No fix exists yet.** 7.18.1 is the latest published version and sits
+  inside the affected range. Every version below 7.12.0 carries *worse*
+  advisories, including remote code execution (7.11.0 and earlier).
+- **Do not run `npm audit fix --force`** — it downgrades to 7.11.0 and makes
+  things materially less safe.
+- **Action:** upgrade to react-router-dom **8.3.0 or later** once released,
+  then this entry can be deleted.
+
 ## Scripts
 
 ```bash

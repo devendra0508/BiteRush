@@ -30,7 +30,6 @@ export function AuthProvider({ children }) {
       .maybeSingle()
 
     if (error) {
-      console.error('Could not load profile:', error.message)
       return null
     }
 
@@ -63,7 +62,6 @@ export function AuthProvider({ children }) {
       if (!isActive()) return
 
       if (!me) {
-        console.warn('Session has no profile — signing out this stale login.')
         await supabase.auth.signOut()
         if (!isActive()) return
         setSession(null)
@@ -73,10 +71,9 @@ export function AuthProvider({ children }) {
 
       setSession(newSession)
       setProfile(me)
-    } catch (err) {
+    } catch {
       // Offline, or Supabase unreachable. Better to show the login screen
       // than to leave someone staring at a spinner forever.
-      console.error('Could not check who is logged in:', err)
       if (!isActive()) return
       setSession(null)
       setProfile(null)
