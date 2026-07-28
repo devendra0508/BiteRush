@@ -212,39 +212,15 @@ create trigger order_items_recalc
   after insert or update or delete on order_items
   for each row execute function recalc_order_total();
 
-/**
- * The cash-on-delivery minimum, checked at the very end.
- *
- * An order is born with a total of zero and only becomes expensive once
- * its dishes are added, so this check has to wait until all of them have
- * landed — that is what "deferred" means: run me at the last moment.
- */
-create or replace function check_order_rules()
-returns trigger language plpgsql security definer set search_path = public as $$
-declare
-  o orders;
-begin
-  select * into o from orders where id = coalesce(new.order_id, old.order_id);
-  if o.id is null then return null; end if;
-
-  if o.payment_method = 'cod' and o.total > 0 and o.total < 500 then
-    raise exception 'Cash on delivery needs an order of Rs 500 or more.';
-  end if;
-
-  return null;
-end $$;
-
-drop trigger if exists order_items_rules on order_items;
-create constraint trigger order_items_rules
-  after insert or update or delete on order_items
-  deferrable initially deferred
-  for each row execute function check_order_rules();
-
--- The old flat rule rejected a brand-new order (total 0) outright.
--- The deferred check above is the real enforcer now.
+-- Cash on delivery is available on ANY amount, so the old Rs 500 minimum
+-- is removed. (It also had to go regardless: an order is born with a total
+-- of zero and only becomes expensive once its dishes are added, so a flat
+-- rule on the row rejected every new order outright.)
 alter table orders drop constraint if exists cod_minimum;
-alter table orders add  constraint cod_minimum
-  check (payment_method <> 'cod' or total = 0 or total >= 500);
+
+-- Any leftover enforcement from an earlier run of this file.
+drop trigger  if exists order_items_rules on order_items;
+drop function if exists check_order_rules() cascade;
 
 
 -- ============================================================
@@ -405,10 +381,15 @@ exception when others then
   raise notice 'Could not set the bucket limits from SQL. Set them in Storage -> images -> Edit bucket.';
 end $$;
 
+-- Clear both the ORIGINAL policy names and the ones this file creates,
+-- so running it a second time can never collide with its own first run.
 drop policy if exists "anyone can view images"             on storage.objects;
 drop policy if exists "logged in users can upload images"  on storage.objects;
 drop policy if exists "users can replace their own images" on storage.objects;
 drop policy if exists "users can delete their own images"  on storage.objects;
+drop policy if exists "upload only to my own folder"       on storage.objects;
+drop policy if exists "replace only my own files"          on storage.objects;
+drop policy if exists "delete only my own files"           on storage.objects;
 
 create policy "anyone can view images" on storage.objects
   for select using (bucket_id = 'images');

@@ -5,9 +5,6 @@
 /** How long an online order waits for its payment before cancelling itself. */
 export const PAYMENT_WINDOW_MIN = 15
 
-/** Cash on Delivery is only offered when the order total is at least this much. */
-export const COD_MIN_TOTAL = 500
-
 /** Flat delivery charge added to every order (in rupees). */
 export const DELIVERY_FEE = 39
 

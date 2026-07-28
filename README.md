@@ -132,8 +132,8 @@ supabase/
 └── seed.sql        Demo restaurants across two cities
 ```
 
-Settings live in `src/lib/config.js` — delivery fee, tax rate, COD minimum
-(₹500) and the 15-minute payment window.
+Settings live in `src/lib/config.js` — delivery fee, tax rate and the
+15-minute payment window. Cash on delivery is available on any amount.
 
 ## Database
 

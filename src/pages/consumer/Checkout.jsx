@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 import { useLocationCity } from '../../context/LocationContext'
-import { COD_MIN_TOTAL, TAX_PCT } from '../../lib/config'
+import { TAX_PCT } from '../../lib/config'
 import { rupees } from '../../lib/money'
 import { splitBill, unassignedLines } from '../../lib/split'
 import { payForOrder, razorpayReady } from '../../lib/razorpay'
@@ -37,7 +37,6 @@ export default function Checkout() {
   const [placing, setPlacing] = useState(false)
   const [error, setError] = useState('')
 
-  const codAllowed = totals.total >= COD_MIN_TOTAL
   const isSplit = people.length > 0
 
   // A split order is paid with one payment link per person, so there is nothing
@@ -357,8 +356,8 @@ export default function Checkout() {
           )}
 
           <button
-            onClick={() => codAllowed && !isSplit && setChosen('cod')}
-            disabled={!codAllowed || isSplit}
+            onClick={() => !isSplit && setChosen('cod')}
+            disabled={isSplit}
             className={`tap flex w-full items-center gap-3 rounded-2xl border p-4 text-left disabled:opacity-50 ${
               method === 'cod' ? 'border-brand bg-brand-wash' : 'border-ink/12'
             }`}
@@ -369,9 +368,7 @@ export default function Checkout() {
               <span className="block text-xs text-ink-soft">
                 {isSplit
                   ? 'Not available on split orders'
-                  : codAllowed
-                    ? 'Pay the delivery partner at your door'
-                    : `Only on orders of ${rupees(COD_MIN_TOTAL)} or more`}
+                  : 'Pay the delivery partner at your door'}
               </span>
             </span>
             {method === 'cod' && <span className="text-brand">✓</span>}
