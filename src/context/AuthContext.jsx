@@ -117,6 +117,26 @@ export function AuthProvider({ children }) {
     return data
   }
 
+  /**
+   * Check the six-digit code from the sign-up email.
+   * On success Supabase logs the person straight in.
+   */
+  async function verifyEmailOtp({ email, token }) {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: 'signup',
+    })
+    if (error) throw error
+    return data
+  }
+
+  /** Send the sign-up code again. */
+  async function resendEmailOtp({ email }) {
+    const { error } = await supabase.auth.resend({ type: 'signup', email })
+    if (error) throw error
+  }
+
   /** Log in with an existing account. */
   async function signIn({ email, password }) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
@@ -139,6 +159,8 @@ export function AuthProvider({ children }) {
     isCustomer: profile?.role === 'customer',
     loading,
     signUp,
+    verifyEmailOtp,
+    resendEmailOtp,
     signIn,
     signOut,
     refreshProfile: async () => {

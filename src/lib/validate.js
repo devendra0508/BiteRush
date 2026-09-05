@@ -100,7 +100,37 @@ export function clean(value = '', max = 200) {
  * detail goes to the console for us, never to the screen.
  */
 export function friendlyError(err, fallback = 'Something went wrong. Please try again.') {
-  const raw = typeof err === 'string' ? err : (err?.message ?? '')
+  const raw = (typeof err === 'string' ? err : (err?.message ?? '')).trim()
+
+  // Some failures arrive with a message that says nothing at all — Supabase
+  // sends the literal string "{}" when its own email sending breaks. Never
+  // put that in front of a person.
+  const meaningless = !raw || raw === '[object Object]' || !/[a-z]{3}/i.test(raw)
+  if (meaningless) {
+    if (import.meta.env.DEV) console.debug('[hidden error]', err)
+    return fallback
+  }
+
+  // Known auth problems, said in plain words.
+  const known = [
+    [/sending (confirmation|recovery|magic link) email|AuthRetryableFetch/i,
+      'We could not send the email just now. Please try again in a minute.'],
+    [/email not confirmed/i,
+      'Please verify your email first — check your inbox for the code.'],
+    [/invalid login credentials/i, 'Wrong email or password.'],
+    [/user already registered|already been registered/i,
+      'That email already has an account. Try logging in.'],
+    [/only request this after|rate limit|too many requests/i,
+      'Too many attempts. Please wait a minute and try again.'],
+    [/token has expired|invalid.*(otp|token)|expired/i,
+      'That code has expired. Ask for a new one.'],
+    [/password.*(short|least)/i, 'Password must be at least 8 characters.'],
+    [/network|fetch failed|failed to fetch/i,
+      'No internet connection. Check your network and try again.'],
+  ]
+  for (const [pattern, message] of known) {
+    if (pattern.test(raw)) return message
+  }
 
   // Messages our own database triggers raise are already written for humans.
   const ours = [

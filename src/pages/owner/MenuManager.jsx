@@ -205,9 +205,16 @@ export default function MenuManager() {
           title="Menu khaali hai"
           body="Add your first dish — a name, a price and a photo is all it takes."
           action={
-            <Button variant="brand" onClick={() => setEditing('new')}>
-              Add your first dish
-            </Button>
+            <div className="flex w-full flex-col gap-3">
+              <Button variant="brand" onClick={() => setEditing('new')}>
+                Add your first dish
+              </Button>
+              <Link to="/owner/import">
+                <Button variant="ghost" full>
+                  📋 Import menu from a file
+                </Button>
+              </Link>
+            </div>
           }
         />
       ) : (

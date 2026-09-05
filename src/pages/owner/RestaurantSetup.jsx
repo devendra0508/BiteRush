@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { friendlyError } from '../../lib/validate'
+import { takeDraft } from '../../lib/importers'
 import { useAuth } from '../../context/AuthContext'
 import { useOwner } from '../../context/OwnerContext'
 import OwnerShell from '../../components/layout/OwnerShell'
@@ -35,6 +36,11 @@ export default function RestaurantSetup() {
   const { user } = useAuth()
   const { restaurant, hasRestaurant, adopt, patchRestaurant } = useOwner()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  // Quick Import sends the name in the URL, and any auto-filled details
+  // (city, cuisine, description, map pin) parked for this screen to collect.
+  const importedName = params.get('name')?.slice(0, 120) ?? ''
+  const [draft] = useState(takeDraft)
 
   // "new" while adding a second restaurant, otherwise we edit the active one.
   const [adding, setAdding] = useState(false)
@@ -60,13 +66,22 @@ export default function RestaurantSetup() {
         is_open: restaurant.is_open,
       })
     } else {
-      setForm(BLANK)
+      setForm({
+        ...BLANK,
+        name: draft?.name || importedName,
+        cuisine: draft?.cuisine ?? '',
+        description: draft?.description ?? '',
+        address: draft?.address ?? '',
+        city: draft?.city ?? '',
+        lat: draft?.lat ?? null,
+        lng: draft?.lng ?? null,
+      })
     }
     setSaved(false)
     setError('')
     // Only re-fill when a different restaurant is picked — not on every keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restaurant?.id, editing])
+  }, [restaurant?.id, editing, importedName, draft])
 
   const set = (key) => (value) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -139,6 +154,13 @@ export default function RestaurantSetup() {
             : 'Tell customers who you are and where to find you.'}
         </p>
       </header>
+
+      {!editing && draft?.description && (
+        <p className="mb-5 rounded-2xl bg-amber/12 px-4 py-3 text-sm text-ink">
+          ✨ Cuisine aur description naam se guess ki hain — ek baar padh ke theek kar lo.
+          City aur map pin OpenStreetMap se aaye hain.
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <ImageUpload

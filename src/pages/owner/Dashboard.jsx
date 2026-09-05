@@ -76,7 +76,7 @@ export default function OwnerDashboard() {
 
       if (!active) return
       if (e1 || e2) {
-        setError((e1 ?? e2).message)
+        setError(friendlyError(e1 ?? e2))
         setLoading(false)
         return
       }
@@ -130,11 +130,18 @@ export default function OwnerDashboard() {
           title="Dukaan set karo"
           body="Add your restaurant — name, photo and where you are on the map — and customers can start ordering."
           action={
-            <Link to="/owner/restaurant">
-              <Button variant="brand" size="lg">
-                Create my restaurant
-              </Button>
-            </Link>
+            <div className="flex w-full flex-col gap-3">
+              <Link to="/owner/restaurant">
+                <Button variant="brand" size="lg" full>
+                  Create my restaurant
+                </Button>
+              </Link>
+              <Link to="/owner/import">
+                <Button variant="ghost" full>
+                  📋 Quick Import instead
+                </Button>
+              </Link>
+            </div>
           }
         />
         <div className="mt-2">
@@ -265,6 +272,19 @@ export default function OwnerDashboard() {
           <span>
             <span className="block font-semibold text-ink">Restaurant details 🏪</span>
             <span className="block text-xs text-ink-soft">Name, photo, address and map pin</span>
+          </span>
+          <span className="text-xl text-brand">→</span>
+        </Link>
+
+        <Link
+          to="/owner/import"
+          className="tap flex items-center justify-between rounded-[20px] bg-white p-5 shadow-[var(--shadow-soft)]"
+        >
+          <span>
+            <span className="block font-semibold text-ink">Quick Import 📋</span>
+            <span className="block text-xs text-ink-soft">
+              Paste a Swiggy link, or upload your whole menu as a file
+            </span>
           </span>
           <span className="text-xl text-brand">→</span>
         </Link>

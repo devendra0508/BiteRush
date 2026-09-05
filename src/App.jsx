@@ -22,6 +22,7 @@ import { OwnerProvider } from './context/OwnerContext'
 import OwnerDashboard from './pages/owner/Dashboard'
 import RestaurantSetup from './pages/owner/RestaurantSetup'
 import MenuManager from './pages/owner/MenuManager'
+import ImportRestaurant from './pages/owner/ImportRestaurant'
 import Orders from './pages/owner/Orders'
 
 /**
@@ -81,6 +82,7 @@ export default function App() {
               <Route index element={<OwnerDashboard />} />
               <Route path="restaurant" element={<RestaurantSetup />} />
               <Route path="menu" element={<MenuManager />} />
+              <Route path="import" element={<ImportRestaurant />} />
               <Route path="orders" element={<Orders />} />
             </Route>
 

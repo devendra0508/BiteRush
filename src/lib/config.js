@@ -5,6 +5,15 @@
 /** How long an online order waits for its payment before cancelling itself. */
 export const PAYMENT_WINDOW_MIN = 15
 
+/**
+ * How many digits are in the sign-up code emailed to new customers.
+ *
+ * This MUST match Supabase: dashboard -> Authentication -> Sign In / Providers
+ * -> Email -> "Email OTP Length". Supabase allows 6 to 10; change it there and
+ * change this number to the same value.
+ */
+export const EMAIL_OTP_LENGTH = 8
+
 /** Flat delivery charge added to every order (in rupees). */
 export const DELIVERY_FEE = 39
 
